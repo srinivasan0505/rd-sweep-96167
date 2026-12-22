@@ -1,5 +1,5 @@
-i96453 pastehost cloud-egress sweep finish 2026-12-22T14:05:30Z
-elapsed=43s keys=0 pairs=0
+i96453 v2 pastehost cloud-egress sweep finish 2026-12-22T14:08:22Z
+elapsed=6s keys=0 pairs=0
 
 EVENTS
 {"phase": "probe", "url": "https://pastebin.com/archive", "status": 200, "n": 26715, "note": ""}
@@ -25,3 +25,23 @@ EVENTS
 {"phase": "other hastebin", "url": "https://hastebin.com/", "status": 200, "n": 35239, "note": ""}
 {"phase": "other 0x0", "url": "https://0x0.st/", "status": 500, "n": 21, "note": ""}
 {"phase": "other transfer", "url": "https://transfer.sh/", "status": 0, "n": 0, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive", "status": 200, "n": 26715, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=2", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=3", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=4", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=5", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=6", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=7", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=8", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=9", "status": 200, "n": 26729, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=10", "status": 200, "n": 26731, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=11", "status": 200, "n": 26731, "note": ""}
+{"phase": "pb-archive", "url": "https://pastebin.com/archive?page=12", "status": 200, "n": 26731, "note": ""}
+{"phase": "pb-archive", "url": "ids", "status": 200, "n": 4, "note": "viewport,Pastebin,EykQt2a9,nofollow"}
+{"phase": "pb-raw", "url": "batch-done", "status": 200, "n": 4, "note": ""}
+{"phase": "probe2 pastebin", "url": "https://pastebin.com/api_scraping.php?limit=250", "status": 404, "n": 548, "note": ""}
+{"phase": "probe2 pastebin", "url": "https://pastebin.com/archive?page=2", "status": 200, "n": 26729, "note": ""}
+{"phase": "probe2 rentry", "url": "https://rentry.co/recent", "status": 200, "n": 14477, "note": ""}
+{"phase": "probe2 hastebin", "url": "https://hastebin.com/documents", "status": 401, "n": 166, "note": ""}
+{"phase": "probe2 paste.ee", "url": "https://paste.ee/r", "status": 200, "n": 2315, "note": ""}
+{"phase": "probe2 controlc", "url": "https://controlc.com/?page=1", "status": 200, "n": 20204, "note": ""}
