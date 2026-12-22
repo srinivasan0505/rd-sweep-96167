@@ -1,4 +1,4 @@
-{"tag": "ipify", "url": "https://api.ipify.org?format=json", "status": 200, "body": "{\"ip\":\"104.215.94.196\"}"}
+{"tag": "ipify", "url": "https://api.ipify.org?format=json", "status": 200, "body": "{\"ip\":\"9.234.220.199\"}"}
 {"tag": "root", "url": "https://www.flowise.app/", "status": 401, "body": "Password required"}
 {"tag": "robots", "url": "https://www.flowise.app/robots.txt", "status": 401, "body": "Password required"}
 {"tag": "favicon", "url": "https://www.flowise.app/favicon.ico", "status": 401, "body": "Password required"}
@@ -12,3 +12,13 @@
 {"tag": "api:/api/v1/ping", "url": "https://www.flowise.app/api/v1/ping", "status": 401, "body": "Password required"}
 {"tag": "api:/api/v1/chatflows", "url": "https://www.flowise.app/api/v1/chatflows", "status": 401, "body": "Password required"}
 {"tag": "apex:v1version", "url": "https://flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "basic:flowise:flowise:/api/v1/version", "url": "https://www.flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "basic:flowise:flowise:/api/v1/apikey", "url": "https://www.flowise.app/api/v1/apikey", "status": 401, "body": "Password required"}
+{"tag": "basic:admin:admin:/api/v1/version", "url": "https://www.flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "basic:admin:admin:/api/v1/apikey", "url": "https://www.flowise.app/api/v1/apikey", "status": 401, "body": "Password required"}
+{"tag": "basic:admin:flowise:/api/v1/version", "url": "https://www.flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "basic:admin:flowise:/api/v1/apikey", "url": "https://www.flowise.app/api/v1/apikey", "status": 401, "body": "Password required"}
+{"tag": "basic:flowise:password:/api/v1/version", "url": "https://www.flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "basic:flowise:password:/api/v1/apikey", "url": "https://www.flowise.app/api/v1/apikey", "status": 401, "body": "Password required"}
+{"tag": "basic:root:root:/api/v1/version", "url": "https://www.flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "basic:root:root:/api/v1/apikey", "url": "https://www.flowise.app/api/v1/apikey", "status": 401, "body": "Password required"}
