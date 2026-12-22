@@ -16,7 +16,7 @@ jobs:
       - run: |
           git config user.email "runner@users.noreply.github.com"
           git config user.name "runner"
-          git add out_paste.jsonl paste_events.jsonl paste_summary.txt 2>/dev/null || true
+          git add out_paste.jsonl paste_events.jsonl paste_summary.txt arch_p1.html ids_pb.txt 2>/dev/null || true
           git diff --cached --quiet || git commit -m "pastehost $(date -u +%H%M%S)"
           git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/srinivasan0505/rd-sweep-96167.git HEAD:main || true
       - uses: actions/upload-artifact@v4
