@@ -1,0 +1,30 @@
+name: fapp
+on:
+  push:
+    paths:
+      - 'fapp_trigger.txt'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fapp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python3 fapp_probe.py
+      - name: commit results
+        run: |
+          git config user.email "bot@users.noreply.github.com"
+          git config user.name "bot"
+          git add fapp_diag.json fapp_bodies.jsonl 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "fapp results $(date -u +%FT%TZ)"
+          git push || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fapp-out
+          path: |
+            fapp_diag.json
+            fapp_bodies.jsonl
