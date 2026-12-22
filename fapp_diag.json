@@ -1,0 +1,230 @@
+{
+ "ts": "2026-12-22T15:06:09Z",
+ "basic_observed": false,
+ "basic_hits": [],
+ "chunk_count": 0,
+ "grep": {
+  "openai_sk": [],
+  "groq": [],
+  "hf": [],
+  "google_AIza": [],
+  "xai": [],
+  "r8": [],
+  "rk": [],
+  "fw": [],
+  "uuid": [],
+  "apiHost": [],
+  "public_chatflows": [],
+  "DefaultKey": [],
+  "apikey": []
+ },
+ "diag": [
+  {
+   "tag": "ipify",
+   "url": "https://api.ipify.org?format=json",
+   "status": 200,
+   "len": 23,
+   "ctype": "application/json",
+   "hdr": {
+    "Content-Type": "application/json",
+    "Server": "cloudflare"
+   },
+   "snippet": "{\"ip\":\"104.215.94.196\"}"
+  },
+  {
+   "tag": "root",
+   "url": "https://www.flowise.app/",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::6mzlh-1797951967974-cb114cae2cb2"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "robots",
+   "url": "https://www.flowise.app/robots.txt",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::zg4jb-1797951968551-c22fdfe8aae9"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "favicon",
+   "url": "https://www.flowise.app/favicon.ico",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::264sr-1797951968622-ea63e31ef281"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "manifest",
+   "url": "https://www.flowise.app/asset-manifest.json",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::ztbv9-1797951968708-3db6c4a884de"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "manifest2",
+   "url": "https://www.flowise.app/manifest.json",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::t4mss-1797951968784-4a93e2047000"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/version",
+   "url": "https://www.flowise.app/api/v1/version",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::lmqzl-1797951968867-7125466a8a81"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/apikey",
+   "url": "https://www.flowise.app/api/v1/apikey",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::jg7sv-1797951968937-347577e61080"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/settings",
+   "url": "https://www.flowise.app/api/v1/settings",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::xppx8-1797951969002-da80eaae07de"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/loginmethod/default",
+   "url": "https://www.flowise.app/api/v1/loginmethod/default",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::t4v2z-1797951969065-8a2a420a045a"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/public-chatflows",
+   "url": "https://www.flowise.app/api/v1/public-chatflows",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::x44zj-1797951969141-b45bd0d9be10"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/ping",
+   "url": "https://www.flowise.app/api/v1/ping",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::x44zj-1797951969216-afdd1dbfb121"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "api:/api/v1/chatflows",
+   "url": "https://www.flowise.app/api/v1/chatflows",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::qlzmm-1797951969276-c3441db1c68c"
+   },
+   "snippet": "Password required"
+  },
+  {
+   "tag": "apex:v1version",
+   "url": "https://flowise.app/api/v1/version",
+   "status": 401,
+   "len": 17,
+   "ctype": "text/plain;charset=UTF-8",
+   "hdr": {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/plain;charset=UTF-8",
+    "Server": "Vercel",
+    "Www-Authenticate": "Basic realm=\"FloWise\", charset=\"UTF-8\"",
+    "X-Vercel-Id": "iad1::jg7sv-1797951969557-ea03775f43ee"
+   },
+   "snippet": "Password required"
+  }
+ ]
+}

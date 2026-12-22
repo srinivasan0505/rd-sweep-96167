@@ -1,0 +1,14 @@
+{"tag": "ipify", "url": "https://api.ipify.org?format=json", "status": 200, "body": "{\"ip\":\"104.215.94.196\"}"}
+{"tag": "root", "url": "https://www.flowise.app/", "status": 401, "body": "Password required"}
+{"tag": "robots", "url": "https://www.flowise.app/robots.txt", "status": 401, "body": "Password required"}
+{"tag": "favicon", "url": "https://www.flowise.app/favicon.ico", "status": 401, "body": "Password required"}
+{"tag": "manifest", "url": "https://www.flowise.app/asset-manifest.json", "status": 401, "body": "Password required"}
+{"tag": "manifest2", "url": "https://www.flowise.app/manifest.json", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/version", "url": "https://www.flowise.app/api/v1/version", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/apikey", "url": "https://www.flowise.app/api/v1/apikey", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/settings", "url": "https://www.flowise.app/api/v1/settings", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/loginmethod/default", "url": "https://www.flowise.app/api/v1/loginmethod/default", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/public-chatflows", "url": "https://www.flowise.app/api/v1/public-chatflows", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/ping", "url": "https://www.flowise.app/api/v1/ping", "status": 401, "body": "Password required"}
+{"tag": "api:/api/v1/chatflows", "url": "https://www.flowise.app/api/v1/chatflows", "status": 401, "body": "Password required"}
+{"tag": "apex:v1version", "url": "https://flowise.app/api/v1/version", "status": 401, "body": "Password required"}
