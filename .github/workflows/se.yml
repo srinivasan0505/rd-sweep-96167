@@ -1,0 +1,31 @@
+name: se-render
+on:
+  push:
+    paths:
+      - 'se_sweep.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python3 se_sweep.py
+      - name: commit results
+        run: |
+          git config user.email "bot@users.noreply.github.com"
+          git config user.name "bot"
+          git add out.jsonl summary.txt links.txt 2>/dev/null || true
+          git commit -m "se results $(date -u +%FT%TZ)" || true
+          git push || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: se-out
+          path: |
+            out.jsonl
+            summary.txt
+            links.txt
