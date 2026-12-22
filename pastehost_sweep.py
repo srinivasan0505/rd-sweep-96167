@@ -92,36 +92,35 @@ def fetch_pb_raws(phase, ids, cap=3000):
     log(phase, "done", 200, done, f"of {len(todo)} hits={hitn}")
 
 
+LANG_CANDIDATES = ["bash", "c", "cpp", "csharp", "css", "java", "js", "javascript", "json", "php", "python", "ruby", "sql", "xml", "html", "html4strict", "html5", "perl", "batch", "go", "rust", "ts", "typescript", "swift", "kotlin", "yaml", "markdown", "powershell", "dockerfile", "lua", "r", "vb", "vbnet", "asp", "autoit", "diff", "django", "erlang", "fortran", "haskell", "lisp", "matlab", "objectivec", "pascal", "prolog", "scala", "scheme", "smalltalk", "tcl", "verilog", "vhdl"]
+
+
 def phase_pb_expand():
     allids = []
     langs = set()
-    pages = ["https://pastebin.com/archive"] + [f"https://pastebin.com/archive?page={i}" for i in range(2, 16)]
-    for u in pages:
-        if time.time() - T0 > 70:
-            break
-        r = get(u, 20)
-        st = r.status_code if r is not None else 0
-        if st == 200 and r.text:
-            ids = pb_ids(r.text)
-            allids += ids
-            langs |= set(re.findall(r'href="/archive/([a-z0-9+]+)"', r.text))
-            log("pb-page", u, st, len(ids), ",".join(ids[:3]))
-        else:
-            log("pb-page", u, st, 0)
-    langlist = sorted(langs)
-    log("pb-langs", "discovered", 200, len(langlist), ",".join(langlist))
+    r = get("https://pastebin.com/archive", 20)
+    st = r.status_code if r is not None else 0
+    if st == 200 and r.text:
+        ids = pb_ids(r.text)
+        allids += ids
+        langs |= set(re.findall(r'href="/archive/([a-z0-9+]+)"', r.text))
+        log("pb-main", "https://pastebin.com/archive", st, len(ids), ",".join(ids[:3]))
+    else:
+        log("pb-main", "https://pastebin.com/archive", st, 0)
+    langlist = [x for x in LANG_CANDIDATES if x not in langs]
+    log("pb-langs", "candidates", 200, len(langlist), ",".join(langlist[:20]))
     for lg in langlist:
-        if time.time() - T0 > 140:
+        if time.time() - T0 > 150:
             break
-        for pu in [f"https://pastebin.com/archive/{lg}"] + [f"https://pastebin.com/archive/{lg}?page={i}" for i in range(2, 6)]:
-            if time.time() - T0 > 140:
-                break
-            r = get(pu, 20)
-            st = r.status_code if r is not None else 0
-            if st == 200 and r.text:
-                ids = pb_ids(r.text)
-                allids += ids
-                log("pb-lang", pu, st, len(ids), ",".join(ids[:2]))
+        pu = f"https://pastebin.com/archive/{lg}"
+        rr = get(pu, 15)
+        s2 = rr.status_code if rr is not None else 0
+        if s2 == 200 and rr.text:
+            ids = pb_ids(rr.text)
+            allids += ids
+            log("pb-lang", pu, s2, len(ids), ",".join(ids[:2]))
+        else:
+            log("pb-lang", pu, s2, 0)
     allids = list(dict.fromkeys(allids))
     log("pb-expand", "all-ids", 200, len(allids), ",".join(allids[:5]))
     if allids:
@@ -186,8 +185,11 @@ def phase_other():
     rr = get("https://paste.ee/r", 20)
     st = rr.status_code if rr is not None else 0
     if st == 200 and rr.text:
-        ids = re.findall(r'href="/(?:r/)?([A-Za-z0-9]{6,12})"', rr.text)
-        ids = [i for i in dict.fromkeys(ids) if i.lower() not in ("paste", "login", "register", "api", "about", "terms", "privacy", "faq", "blog", "r")][:150]
+        log("other-pasteee-snip", "https://paste.ee/r", st, len(rr.text), re.sub(r"\s+", " ", rr.text[:400]))
+        hrefs = re.findall(r'href="([^"]+)"', rr.text)
+        ids = [h.strip("/").split("/")[-1] for h in hrefs if re.search(r"/(r/)?[A-Za-z0-9]{5,12}$", h)]
+        ids = [i for i in dict.fromkeys(ids) if i.lower() not in ("paste", "login", "register", "api", "about", "terms", "privacy", "faq", "blog", "r", "pastes", "raw", "new", "edit")][:150]
+        log("other-pasteee-hrefs", "hrefs", st, len(hrefs), ",".join(hrefs[:10])[:300])
         log("other-pasteee", "https://paste.ee/r", st, len(ids), ",".join(ids[:5]))
         with cf.ThreadPoolExecutor(max_workers=8) as ex:
             futs = {ex.submit(get, f"https://paste.ee/r/{i}", 15): i for i in ids}
@@ -206,7 +208,28 @@ def phase_other():
         log("other-pasteee", "https://paste.ee/r", st)
     # dpaste home
     r = get("https://dpaste.com/", 20)
-    log("other-dpaste", "https://dpaste.com/", r.status_code if r is not None else 0, len(r.text) if r is not None else 0)
+    st_d = r.status_code if r is not None else 0
+    log("other-dpaste", "https://dpaste.com/", st_d, len(r.text) if r is not None else 0)
+    if r is not None and st_d == 200 and r.text:
+        log("other-dpaste-snip", "https://dpaste.com/", st_d, len(r.text), re.sub(r"\s+", " ", r.text[:400]))
+        hrefs = re.findall(r'href="([^"]+)"', r.text)
+        log("other-dpaste-hrefs", "hrefs", st_d, len(hrefs), ",".join(hrefs[:15])[:300])
+        dpid = [h.strip("/").split("/")[-1] for h in hrefs if re.search(r"^/[A-Za-z0-9]{8,12}$", h)]
+        dpid = list(dict.fromkeys(dpid))[:100]
+        if dpid:
+            with cf.ThreadPoolExecutor(max_workers=8) as ex:
+                futs = {ex.submit(get, f"https://dpaste.com/{i}.txt", 15): i for i in dpid}
+                for fut in cf.as_completed(futs):
+                    if time.time() - T0 > BUDGET:
+                        break
+                    i = futs[fut]
+                    try:
+                        r2 = fut.result()
+                    except Exception:
+                        continue
+                    if r2 is not None and r2.status_code == 200 and r2.text:
+                        scan_body("other-dpaste-raw", f"dpaste:{i}", r2.text[:300000])
+            save()
     # 0x0
     r = get("https://0x0.st/", 20)
     log("other-0x0", "https://0x0.st/", r.status_code if r is not None else 0, len(r.text) if r is not None else 0)
