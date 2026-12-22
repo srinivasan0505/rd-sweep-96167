@@ -1,6 +1,10 @@
-name: rd-sweep
+name: rd-alt
 on:
-  workflow_dispatch:
+  push:
+    paths:
+      - 'wf_trigger.txt'
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -8,11 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install requests
-      - run: python3 reddit_sweep.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rd-out
-          path: |
-            out.jsonl
-            summary.txt
+      - run: python3 reddit_alt.py
+      - run: |
+          git config user.email "runner@users.noreply.github.com"
+          git config user.name "runner"
+          git add out2.jsonl summary2.txt
+          git diff --cached --quiet || git commit -m "results $(date -u +%H%M%S)"
+          git push https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/srinivasan0505/rd-sweep-96167.git HEAD:main || true
