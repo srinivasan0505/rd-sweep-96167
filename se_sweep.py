@@ -171,9 +171,9 @@ def pack(engine, q, r, html, err=None):
 
 
 def main():
-    os.makedirs("diag", exist_ok=True)
-    out = open("out.jsonl", "w")
-    summary = open("summary.txt", "w")
+    os.makedirs("se_diag", exist_ok=True)
+    out = open("se_out.jsonl", "w")
+    summary = open("se_summary.txt", "w")
     results = []
     sp_session = requests.Session()
 
@@ -196,7 +196,7 @@ def main():
             summary.flush()
             print(rec["engine"], rec["status"], rec["len"], rec["n_links"], flush=True)
             if rec["q"] == QUERIES[0]:
-                with gzip.open(f"diag/{rec['engine']}_q0.html.gz", "wt", encoding="utf-8") as f:
+                with gzip.open(f"se_diag/{rec['engine']}_q0.html.gz", "wt", encoding="utf-8") as f:
                     f.write(rec["head"] + "\n---\n")
         # startpage sequentially with one session (solve Anubis once)
         for q in QUERIES:
@@ -211,7 +211,7 @@ def main():
                           f"len={rec['len']} links={rec['n_links']} captcha={rec['captcha']} err={rec['err']}\n")
             summary.flush()
             if q == QUERIES[0]:
-                with gzip.open("diag/startpage_q0.html.gz", "wt", encoding="utf-8") as f:
+                with gzip.open("se_diag/startpage_q0.html.gz", "wt", encoding="utf-8") as f:
                     f.write(html[:5000])
     # also diag full bodies for google_lynx/bing first query
     # (already limited head above; write full raw for round2 diagnosis via out.jsonl links)
@@ -220,7 +220,7 @@ def main():
     for rec in results:
         for u in rec["links"]:
             agg.setdefault(u, []).append(rec["engine"] + "|" + rec["q"])
-    with open("links.txt", "w") as f:
+    with open("se_links.txt", "w") as f:
         for u, src in sorted(agg.items()):
             f.write(u + "\t" + ";".join(src[:4]) + "\n")
     summary.write(f"TOTAL_LINKS {len(agg)} TOTAL_RECS {len(results)}\n")

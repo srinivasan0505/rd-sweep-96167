@@ -18,7 +18,7 @@ jobs:
         run: |
           git config user.email "bot@users.noreply.github.com"
           git config user.name "bot"
-          git add out.jsonl summary.txt links.txt diag 2>/dev/null || true
+          git add se_out.jsonl se_summary.txt se_links.txt se_diag 2>/dev/null || true
           git commit -m "se results $(date -u +%FT%TZ)" || true
           git push || true
       - uses: actions/upload-artifact@v4
@@ -26,6 +26,6 @@ jobs:
         with:
           name: se-out
           path: |
-            out.jsonl
-            summary.txt
-            links.txt
+            se_out.jsonl
+            se_summary.txt
+            se_links.txt
