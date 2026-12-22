@@ -1,0 +1,18 @@
+name: rd-sweep
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - run: python3 reddit_sweep.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd-out
+          path: |
+            out.jsonl
+            summary.txt
